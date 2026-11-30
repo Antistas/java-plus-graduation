@@ -49,8 +49,9 @@ wait_for_url() {
 
 wait_for_url "discovery-server" "http://localhost:8761/actuator/health"
 wait_for_url "gateway-server" "http://localhost:8080/actuator/health"
-# Маршрут работает, когда main-service получил настройки, зарегистрировался в Eureka и виден шлюзу
-wait_for_url "main-service через gateway-server" "http://localhost:8080/categories"
+# Маршруты работают, когда сервисы получили настройки, зарегистрировались в Eureka и видны шлюзу
+wait_for_url "event-service через gateway-server" "http://localhost:8080/categories"
+wait_for_url "user-service через gateway-server" "http://localhost:8080/admin/users"
 
 print "Текущее состояние сервисов:"
 docker compose ps

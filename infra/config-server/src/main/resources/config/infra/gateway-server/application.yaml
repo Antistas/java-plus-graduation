@@ -5,20 +5,52 @@ server:
 spring:
   cloud:
     gateway:
+      # lb:// — адрес сервиса берётся из Eureka, запросы балансируются между его экземплярами.
+      # Маршруты проверяются по порядку (order): более узкие пути должны идти раньше общих.
+      # Внутренний API (/internal/**) наружу не публикуется — маршрута для него нет.
       routes:
-        # lb:// — адрес main-service берётся из Eureka, запросы балансируются между его экземплярами
-        - id: main-service-admin-api
-          uri: lb://main-service
+        # Заявки на участие в событии со стороны организатора
+        - id: request-service-event-requests
+          uri: lb://request-service
+          order: 1
           predicates:
-            - Path=/admin/**
-        - id: main-service-private-api
-          uri: lb://main-service
+            - Path=/users/{userId}/events/{eventId}/requests,/users/{userId}/events/{eventId}/requests/**
+        # Заявки текущего пользователя
+        - id: request-service-user-requests
+          uri: lb://request-service
+          order: 2
           predicates:
-            - Path=/users/**,/user/**
-        - id: main-service-public-api
-          uri: lb://main-service
+            - Path=/users/{userId}/requests,/users/{userId}/requests/**
+        # События текущего пользователя
+        - id: event-service-private-api
+          uri: lb://event-service
+          order: 3
           predicates:
-            - Path=/events/**,/categories/**,/compilations/**
+            - Path=/users/{userId}/events,/users/{userId}/events/**
+        # Администрирование пользователей
+        - id: user-service-admin-api
+          uri: lb://user-service
+          order: 4
+          predicates:
+            - Path=/admin/users,/admin/users/**
+        # Администрирование событий, категорий и подборок
+        - id: event-service-admin-api
+          uri: lb://event-service
+          order: 5
+          predicates:
+            - Path=/admin/events,/admin/events/**,/admin/categories,/admin/categories/**,/admin/compilations,/admin/compilations/**
+        # Публичный API событий, категорий и подборок
+        - id: event-service-public-api
+          uri: lb://event-service
+          order: 6
+          predicates:
+            - Path=/events,/events/**,/categories,/categories/**,/compilations,/compilations/**
+        # Дополнительная функциональность: лайки и дизлайки
+        - id: rating-service-private-api
+          uri: lb://rating-service
+          order: 7
+          predicates:
+            - Path=/user/{userId}/event/{eventId}/like,/user/{userId}/event/{eventId}/dislike
 
 eureka:
   client:

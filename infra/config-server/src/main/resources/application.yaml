@@ -11,6 +11,8 @@ spring:
           # {application} — имя сервиса, запросившего настройки (spring.application.name)
           search-locations:
             - classpath:config/core/{application}
+            # Общий application.yaml для всех сервисов группы core
+            - classpath:config/core
             - classpath:config/stats/{application}
             - classpath:config/infra/{application}
 
