@@ -1,11 +1,23 @@
-# Explore With Me
+# Explore With Me Приложение-афиша
 
-Приложение-афиша: пользователи публикуют события, подают заявки на участие, оценивают события,
-администраторы модерируют события и собирают подборки. Проект разбит на микросервисы
-на базе Spring Cloud (Eureka, Config Server, Gateway, OpenFeign, Resilience4j).
+Авторы исходного группового проекта:
+Рустам Икрамов
+Георгий Перевалов
+Владислав Кичатов
+Иван Горбик
 
-## Архитектура
+Создано на базе Spring Cloud (Eureka, Config Server, Gateway, OpenFeign, Resilience4j).
 
+Пользователи
+1) публикуют события,  
+2) подают заявки на участие,
+3) оценивают события.
+
+Администраторы:
+1) модерируют события
+2) собирают подборки
+
+## Архитектура проекта
 ```mermaid
 flowchart LR
     client([Клиент]) -->|:8080| gateway[gateway-server]
@@ -30,51 +42,46 @@ flowchart LR
     stats --> sdb[(stats-db)]
 ```
 
-Все сервисы регистрируются в **discovery-server** (Eureka, порт `8761`) и получают настройки
-из **config-server**. Порты всех сервисов, кроме Eureka и шлюза, случайные: адреса берутся из реестра.
+Все сервисы регистрируются в **discovery-server** (порт `8761`) и получают настройки  из **config-server**. 
+Порты всех сервисов, кроме Eureka и шлюза, случайные.
 
-| Модуль | Назначение | Внешние пути (через шлюз) |
-|---|---|---|
-| `infra/discovery-server` | Eureka, порт 8761 | — |
-| `infra/config-server` | централизованная конфигурация (профиль `native`) | — |
-| `infra/gateway-server` | API-шлюз, единая точка входа, порт 8080 | все ниже |
-| `core/user-service` | администрирование пользователей | `/admin/users/**` |
-| `core/event-service` | события, категории, подборки | `/events/**`, `/categories/**`, `/compilations/**`, `/admin/events/**`, `/admin/categories/**`, `/admin/compilations/**`, `/users/{userId}/events/**` (кроме заявок) |
-| `core/request-service` | заявки на участие | `/users/{userId}/requests/**`, `/users/{userId}/events/{eventId}/requests` |
-| `core/rating-service` | доп. функциональность: лайки и дизлайки | `/user/{userId}/event/{eventId}/like`, `/user/{userId}/event/{eventId}/dislike` |
-| `core/interaction-api` | общий контракт: Feign-клиенты, внутренние DTO, исключения, обработчик ошибок | — |
-| `stats/stats-server` | сервис статистики просмотров | — |
-| `stats/stats-client`, `stats/stats-dto` | клиент и DTO статистики | — |
+| Модуль | БД | Назначение |
+|---|--|---|
+| `infra/discovery-server` |  | Eureka, порт 8761 |
+| `infra/config-server` |  | централизованная конфигурация |
+| `infra/gateway-server` |  | API-шлюз, единая точка входа, порт 8080 |
+| `core/user-service` |  `ewm_users` | администрирование пользователей |
+| `core/event-service` | `ewm_events` | события, категории, подборки |
+| `core/request-service` |  `ewm_requests` | заявки на участие |
+| `core/rating-service` | `ewm_ratings` | доп. функциональность: лайки и дизлайки |
+| `core/interaction-api` |  | общий контракт: Feign-клиенты, внутренние DTO, исключения, обработчик ошибок |
+| `stats/stats-server` | `stats-db` | сервис статистики просмотров |
+| `stats/stats-client`, `stats/stats-dto` |  | клиент и DTO статистики |
 
 ### Хранение данных
 
-Сервисы core используют один контейнер PostgreSQL `ewm-db`, но у каждого своя база:
-`ewm_users`, `ewm_events`, `ewm_requests`, `ewm_ratings`. Базы создаёт скрипт
-`infra/ewm-db/init-databases.sql`, таблицы — `schema.sql` в ресурсах каждого сервиса.
-Связи между данными разных сервисов хранятся только как идентификаторы (`initiator_id`,
-`event_id`, `requester_id`, `user_id`) без внешних ключей. Статистика хранится в отдельном
-контейнере `stats-db`.
-
-Каскадное удаление между базами не выполняется: при удалении пользователя его события,
+Сервисы core используют один контейнер PostgreSQL `ewm-db`, но у каждого своя база.  Статистика хранится в отдельном
+контейнере `stats-db`. Каскадное удаление между базами не выполняется: при удалении пользователя его события,
 заявки и оценки в других сервисах остаются.
+
+![DB Schema](docs/ewm.png)
+
+https://dbdiagram.io/d/ewm-6a6c6ff6c3a90dd98df8527e
 
 ### Где лежат настройки
 
-| Файл | Что настраивает |
-|---|---|
-| `<модуль>/src/main/resources/application.yaml` | только имя приложения, адрес Eureka и подключение к config-server |
-| `infra/config-server/src/main/resources/application.yaml` | сам config-server и `search-locations` |
+| Файл | Предназначение                                                              |
+|---|-----------------------------------------------------------------------------|
+| `<модуль>/src/main/resources/application.yaml` | только имя приложения, адрес Eureka и подключение к config-server           |
+| `infra/config-server/src/main/resources/application.yaml` | сам config-server и `search-locations`                                      |
 | `infra/config-server/src/main/resources/config/core/application.yaml` | общие настройки сервисов core: Feign, Resilience4j, JPA, кэш балансировщика |
-| `infra/config-server/src/main/resources/config/core/<сервис>/application.yaml` | порт и база данных конкретного сервиса |
-| `infra/config-server/src/main/resources/config/stats/stats-server/application.yaml` | stats-server |
-| `infra/config-server/src/main/resources/config/infra/gateway-server/application.yaml` | шлюз и маршруты |
+| `infra/config-server/src/main/resources/config/core/<сервис>/application.yaml` | порт и база данных конкретного сервиса                                      |
+| `infra/config-server/src/main/resources/config/stats/stats-server/application.yaml` | stats-server                                                                |
+| `infra/config-server/src/main/resources/config/infra/gateway-server/application.yaml` | шлюз и маршруты                                                             |
 
 ## Внутренний API
 
-Используется только для взаимодействия сервисов через OpenFeign (адреса — из Eureka),
-шлюз пути `/internal/**` наружу не публикует. Контракт описан интерфейсами
-`UserClient`, `EventClient`, `RequestClient`, `RatingClient` в модуле `core/interaction-api`
-(пакет `ru.practicum.ewm.api.client`); контроллеры сервисов-владельцев реализуют эти же интерфейсы.
+Используется только для взаимодействия сервисов через OpenFeign.
 
 | Сервис | Метод и путь | Тело / параметры | Ответ |
 |---|---|---|---|
@@ -84,13 +91,9 @@ flowchart LR
 | request-service | `POST /internal/requests/confirmed-counts` | JSON-массив id событий | `{eventId: число подтверждённых заявок}` |
 | rating-service | `POST /internal/ratings/sums` | JSON-массив id событий | `{eventId: рейтинг (лайки − дизлайки)}` |
 
-Пакетные методы принимают сразу все id страницы, поэтому число межсервисных запросов
-на один внешний запрос фиксировано (нет проблемы N+1). Ошибки 400/404/409 другого сервиса
-передаются клиенту с тем же кодом (`FeignErrorDecoder`).
-
 ### Отказоустойчивость
 
-Каждый вызов Feign-клиента выполняется через Resilience4j CircuitBreaker с fallback,
+Каждый вызов Feign-клиента выполняется через Resilience4j CircuitBreaker с fallback, 
 сетевые ошибки повторяются (`feign.Retryer`, 3 попытки). Если зависимый сервис недоступен:
 
 | Недоступен | Поведение |
@@ -119,19 +122,3 @@ docker compose up -d --build
 ```
 
 Или скриптом `run-services.sh` (тесты, сборка, запуск и ожидание готовности).
-При переходе со старой версии проекта, где была одна база `ewm`, том `ewm-core-db-data`
-создаётся заново, поэтому init-скрипт отработает автоматически.
-
-## Групповой проект
-
-Групповой проект Explore with me
-
-Авторы:
-Георгий Перевалов
-Рустам Икрамов
-Владислав Кичатов
-Иван Горбик
-
-![DB Schema](docs/ewm.png)
-
-https://dbdiagram.io/d/ewm-6a6c6ff6c3a90dd98df8527e
