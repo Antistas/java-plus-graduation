@@ -47,6 +47,12 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://stats-db:5432/stats
       SPRING_DATASOURCE_USERNAME: stats
       SPRING_DATASOURCE_PASSWORD: stats
+    # Сервис здоров, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/STATS-SERVER || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
     depends_on:
       stats-db:
         condition: service_healthy
@@ -55,6 +61,8 @@ services:
       config-server:
         condition: service_started
 
+  # Общий контейнер PostgreSQL для сервисов core: у каждого сервиса своя база
+  # (ewm_users, ewm_events, ewm_requests, ewm_ratings), базы создаёт init-скрипт
   ewm-db:
     image: postgres:16.1
     container_name: ewm-db
@@ -64,23 +72,104 @@ services:
       POSTGRES_PASSWORD: ewm
     ports:
       - "6542:5432"
+    # Данные хранятся в памяти: при каждом пересоздании контейнера базы пустые,
+    # иначе данные прошлых прогонов Postman-тестов вызывают конфликты (409) при подготовке
+    tmpfs:
+      - /var/lib/postgresql/data
     volumes:
-      - ewm-db-data:/var/lib/postgresql/data
+      - ./infra/ewm-db/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ewm -d ewm"]
+      # По TCP: во время выполнения init-скрипта PostgreSQL слушает только сокет,
+      # поэтому контейнер станет healthy, когда все базы уже созданы
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ewm -d ewm_ratings"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  # Основной сервис: случайный порт, наружу доступен только через gateway-server
-  main-service:
-    build: core/main-service
-    container_name: main-service
+  # Администрирование пользователей: случайный порт, наружу доступен только через gateway-server
+  user-service:
+    build: core/user-service
+    container_name: user-service
     environment:
       EUREKA_URI: http://discovery-server:8761/eureka/
-      SPRING_DATASOURCE_URL: jdbc:postgresql://ewm-db:5432/ewm
+      SPRING_DATASOURCE_URL: jdbc:postgresql://ewm-db:5432/ewm_users
       SPRING_DATASOURCE_USERNAME: ewm
       SPRING_DATASOURCE_PASSWORD: ewm
+    # Сервис здоров, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/USER-SERVICE || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      ewm-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_started
+
+  # События, категории, подборки: случайный порт, наружу доступен только через gateway-server
+  event-service:
+    build: core/event-service
+    container_name: event-service
+    environment:
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      SPRING_DATASOURCE_URL: jdbc:postgresql://ewm-db:5432/ewm_events
+      SPRING_DATASOURCE_USERNAME: ewm
+      SPRING_DATASOURCE_PASSWORD: ewm
+    # Сервис здоров, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/EVENT-SERVICE || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      ewm-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_started
+
+  # Заявки на участие: случайный порт, наружу доступен только через gateway-server
+  request-service:
+    build: core/request-service
+    container_name: request-service
+    environment:
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      SPRING_DATASOURCE_URL: jdbc:postgresql://ewm-db:5432/ewm_requests
+      SPRING_DATASOURCE_USERNAME: ewm
+      SPRING_DATASOURCE_PASSWORD: ewm
+    # Сервис здоров, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/REQUEST-SERVICE || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      ewm-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_started
+
+  # Лайки и дизлайки событий: случайный порт, наружу доступен только через gateway-server
+  rating-service:
+    build: core/rating-service
+    container_name: rating-service
+    environment:
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      SPRING_DATASOURCE_URL: jdbc:postgresql://ewm-db:5432/ewm_ratings
+      SPRING_DATASOURCE_USERNAME: ewm
+      SPRING_DATASOURCE_PASSWORD: ewm
+    # Сервис здоров, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/RATING-SERVICE || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
     depends_on:
       ewm-db:
         condition: service_healthy
@@ -102,11 +191,20 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+    # Шлюз стартует, когда все сервисы уже в реестре: к моменту его готовности маршруты рабочие
     depends_on:
+      stats-server:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      event-service:
+        condition: service_healthy
+      request-service:
+        condition: service_healthy
+      rating-service:
+        condition: service_healthy
       discovery-server:
         condition: service_healthy
       config-server:
         condition: service_started
 
-volumes:
-  ewm-db-data:

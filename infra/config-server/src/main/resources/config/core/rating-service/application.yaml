@@ -1,0 +1,14 @@
+# rating-service — Лайки и дизлайки событий.
+# Общие настройки (Feign, Resilience4j, JPA) — в config/core/application.yaml
+
+server:
+  # Случайный порт: адрес сервиса берётся из Eureka
+  port: 0
+
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    # Собственная база сервиса в общем контейнере PostgreSQL
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:6542/ewm_ratings}
+    username: ${SPRING_DATASOURCE_USERNAME:ewm}
+    password: ${SPRING_DATASOURCE_PASSWORD:ewm}

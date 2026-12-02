@@ -1,0 +1,67 @@
+# Общие настройки сервисов группы core (user, event, request, rating).
+# Настройки конкретного сервиса лежат в config/core/<имя-сервиса>/application.yaml;
+# ключи в этих файлах не пересекаются с общими.
+# Config Server отдаёт application.yaml из любой search-location всем приложениям,
+# поэтому файл видят и stats-server с gateway-server; свойства подобраны так,
+# что для них они безвредны (а короткий кэш балансировщика полезен и шлюзу).
+
+eureka:
+  client:
+    # Реестр обновляется чаще стандартных 30 с, чтобы быстрее видеть запуск и остановку сервисов
+    registry-fetch-interval-seconds: 5
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  sql:
+    init:
+      # Схема создаётся из schema.sql сервиса при каждом запуске
+      mode: always
+  cloud:
+    loadbalancer:
+      cache:
+        # Сервисы стартуют на случайном порту: список экземпляров не должен долго устаревать
+        ttl: 5s
+    openfeign:
+      circuitbreaker:
+        # Каждый вызов Feign-клиента выполняется через Resilience4j CircuitBreaker с fallback
+        enabled: true
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 5000
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        # Открытый автомат сразу отдаёт fallback, через 10 с пробует сервис снова
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        # Бизнес-ошибки другого сервиса (404, 409, 400) не считаются его отказом
+        ignore-exceptions:
+          - ru.practicum.ewm.api.exception.NotFoundException
+          - ru.practicum.ewm.api.exception.ConflictException
+          - ru.practicum.ewm.api.exception.BadRequestException
+  timelimiter:
+    configs:
+      default:
+        # Больше read-timeout Feign, чтобы успели отработать повторы при сетевых ошибках
+        timeout-duration: 6s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
