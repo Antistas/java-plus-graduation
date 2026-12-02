@@ -72,8 +72,11 @@ services:
       POSTGRES_PASSWORD: ewm
     ports:
       - "6542:5432"
+    # Данные хранятся в памяти: при каждом пересоздании контейнера базы пустые,
+    # иначе данные прошлых прогонов Postman-тестов вызывают конфликты (409) при подготовке
+    tmpfs:
+      - /var/lib/postgresql/data
     volumes:
-      - ewm-core-db-data:/var/lib/postgresql/data
       - ./infra/ewm-db/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
     healthcheck:
       # По TCP: во время выполнения init-скрипта PostgreSQL слушает только сокет,
@@ -205,5 +208,3 @@ services:
       config-server:
         condition: service_started
 
-volumes:
-  ewm-core-db-data:
