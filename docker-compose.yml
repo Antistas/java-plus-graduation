@@ -19,6 +19,12 @@ services:
     container_name: config-server
     environment:
       EUREKA_URI: http://discovery-server:8761/eureka/
+    # Сервер конфигурации готов, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/CONFIG-SERVER || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
     depends_on:
       discovery-server:
         condition: service_healthy
@@ -97,6 +103,28 @@ services:
                              --partitions 1 --replication-factor 1 --if-not-exists \
                              --bootstrap-server kafka:29092'"
     init: true
+
+  # Collector: принимает действия пользователей по gRPC и пишет их в Kafka.
+  # Порт случайный, адрес клиенты получают из Eureka
+  collector:
+    build: stats/collector
+    container_name: collector
+    environment:
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    # Сервис здоров, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/COLLECTOR || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      kafka-init-topics:
+        condition: service_completed_successfully
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
 
   # Общий контейнер PostgreSQL для сервисов core: у каждого сервиса своя база
   # (ewm_users, ewm_events, ewm_requests, ewm_ratings, ewm_analyzer), базы создаёт init-скрипт

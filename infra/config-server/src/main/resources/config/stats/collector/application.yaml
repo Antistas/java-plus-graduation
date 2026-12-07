@@ -1,0 +1,15 @@
+grpc:
+  server:
+    # Случайный порт: адрес сервиса клиенты получают из Eureka (метаданные gRPC_port)
+    port: 0
+
+eureka:
+  client:
+    # Метаданные с gRPC-портом становятся известны после старта сервера, поэтому
+    # изменения экземпляра отправляются в Eureka чаще стандартных 30 с
+    instance-info-replication-interval-seconds: 5
+
+collector:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    user-actions-topic: stats.user-actions.v1
