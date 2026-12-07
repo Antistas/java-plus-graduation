@@ -61,8 +61,45 @@ services:
       config-server:
         condition: service_started
 
+  # Apache Kafka (режим KRaft, без ZooKeeper).
+  # Для контейнеров брокер доступен по kafka:29092, с хоста (IDE, отладка) — по localhost:9092
+  kafka:
+    image: confluentinc/confluent-local:7.4.3
+    hostname: kafka
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092'
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:29093'
+      KAFKA_LISTENERS: 'PLAINTEXT://kafka:29092,CONTROLLER://kafka:29093,PLAINTEXT_HOST://0.0.0.0:9092'
+      CLUSTER_ID: 'K0EA9p0yEe6MkAAAAkKsEg'
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server kafka:29092 --list > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  # Создаёт топики и завершается
+  kafka-init-topics:
+    image: confluentinc/confluent-local:7.4.3
+    container_name: kafka-init-topics
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command: "bash -c \
+                'kafka-topics --create --topic stats.user-actions.v1 \
+                             --partitions 1 --replication-factor 1 --if-not-exists \
+                             --bootstrap-server kafka:29092 && \
+                kafka-topics --create --topic stats.events-similarity.v1 \
+                             --partitions 1 --replication-factor 1 --if-not-exists \
+                             --bootstrap-server kafka:29092'"
+    init: true
+
   # Общий контейнер PostgreSQL для сервисов core: у каждого сервиса своя база
-  # (ewm_users, ewm_events, ewm_requests, ewm_ratings), базы создаёт init-скрипт
+  # (ewm_users, ewm_events, ewm_requests, ewm_ratings, ewm_analyzer), базы создаёт init-скрипт
   ewm-db:
     image: postgres:16.1
     container_name: ewm-db
@@ -81,7 +118,7 @@ services:
     healthcheck:
       # По TCP: во время выполнения init-скрипта PostgreSQL слушает только сокет,
       # поэтому контейнер станет healthy, когда все базы уже созданы
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ewm -d ewm_ratings"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ewm -d ewm_analyzer"]
       interval: 5s
       timeout: 5s
       retries: 10
