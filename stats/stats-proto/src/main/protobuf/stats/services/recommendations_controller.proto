@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package stats.service.dashboard;
+
+import "stats/messages/recommendation.proto";
+
+option java_multiple_files = true;
+option java_package = "ru.practicum.ewm.stats.proto";
+
+// Рекомендации мероприятий
+service RecommendationsController {
+  // Рекомендации для пользователя с предсказанной оценкой
+  rpc GetRecommendationsForUser(stats.message.recommendation.UserPredictionsRequestProto)
+      returns (stream stats.message.recommendation.RecommendedEventProto);
+
+  // Мероприятия, похожие на указанное и не просмотренные пользователем, с коэффициентом сходства
+  rpc GetSimilarEvents(stats.message.recommendation.SimilarEventsRequestProto)
+      returns (stream stats.message.recommendation.RecommendedEventProto);
+
+  // Сумма максимальных весов взаимодействий по каждому мероприятию
+  rpc GetInteractionsCount(stats.message.recommendation.InteractionsCountRequestProto)
+      returns (stream stats.message.recommendation.RecommendedEventProto);
+}

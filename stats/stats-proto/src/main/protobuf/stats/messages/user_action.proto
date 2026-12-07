@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package stats.message.action;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "ru.practicum.ewm.stats.proto";
+
+// Тип действия пользователя с мероприятием
+enum ActionTypeProto {
+  ACTION_VIEW = 0;      // просмотр страницы мероприятия
+  ACTION_REGISTER = 1;  // заявка на участие в мероприятии
+  ACTION_LIKE = 2;      // положительная оценка мероприятия
+}
+
+// Действие пользователя, которое Collector принимает по gRPC
+message UserActionProto {
+  int64 user_id = 1;                       // идентификатор пользователя
+  int64 event_id = 2;                      // идентификатор мероприятия
+  ActionTypeProto action_type = 3;         // тип действия
+  google.protobuf.Timestamp timestamp = 4; // время действия
+}
