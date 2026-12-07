@@ -126,6 +126,26 @@ services:
       config-server:
         condition: service_healthy
 
+  # Aggregator: читает действия пользователей из Kafka и считает сходство мероприятий
+  aggregator:
+    build: stats/aggregator
+    container_name: aggregator
+    environment:
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/AGGREGATOR || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      kafka-init-topics:
+        condition: service_completed_successfully
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+
   # Общий контейнер PostgreSQL для сервисов core: у каждого сервиса своя база
   # (ewm_users, ewm_events, ewm_requests, ewm_ratings, ewm_analyzer), базы создаёт init-скрипт
   ewm-db:
