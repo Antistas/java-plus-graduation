@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: request-service
+  cloud:
+    config:
+      # В тестах инфраструктура не поднимается
+      enabled: false
+
+eureka:
+  client:
+    enabled: false
