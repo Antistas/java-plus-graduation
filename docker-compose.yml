@@ -29,44 +29,6 @@ services:
       discovery-server:
         condition: service_healthy
 
-  stats-db:
-    image: postgres:16.1
-    container_name: stats-db
-    environment:
-      POSTGRES_DB: stats
-      POSTGRES_USER: stats
-      POSTGRES_PASSWORD: stats
-    ports:
-      - "5432:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U stats -d stats"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  # Сервис статистики: случайный порт, настройки из config-server
-  stats-server:
-    build: stats/stats-server
-    container_name: stats-server
-    environment:
-      EUREKA_URI: http://discovery-server:8761/eureka/
-      SPRING_DATASOURCE_URL: jdbc:postgresql://stats-db:5432/stats
-      SPRING_DATASOURCE_USERNAME: stats
-      SPRING_DATASOURCE_PASSWORD: stats
-    # Сервис здоров, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/STATS-SERVER || exit 1"]
-      interval: 5s
-      timeout: 5s
-      retries: 60
-    depends_on:
-      stats-db:
-        condition: service_healthy
-      discovery-server:
-        condition: service_healthy
-      config-server:
-        condition: service_started
-
   # Apache Kafka (режим KRaft, без ZooKeeper).
   # Для контейнеров брокер доступен по kafka:29092, с хоста (IDE, отладка) — по localhost:9092
   kafka:
@@ -281,8 +243,6 @@ services:
       retries: 30
     # Шлюз стартует, когда все сервисы уже в реестре: к моменту его готовности маршруты рабочие
     depends_on:
-      stats-server:
-        condition: service_healthy
       user-service:
         condition: service_healthy
       event-service:

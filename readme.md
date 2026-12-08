@@ -61,13 +61,11 @@ flowchart LR
 | `stats/aggregator` |  | считает сходство событий по действиям пользователей |
 | `stats/analyzer` | `ewm_analyzer` | хранит оценки и сходство, отдаёт рейтинг и рекомендации по gRPC |
 | `stats/stats-client` |  | gRPC-клиенты Collector и Analyzer |
-| `stats/stats-server` | `stats-db` | прежний сервис статистики просмотров (будет удалён) |
 
 ### Хранение данных
 
-Сервисы core используют один контейнер PostgreSQL `ewm-db`, но у каждого своя база.  Статистика хранится в отдельном
-контейнере `stats-db`. Каскадное удаление между базами не выполняется: при удалении пользователя его события,
-заявки и оценки в других сервисах остаются.
+Сервисы core и Analyzer используют один контейнер PostgreSQL `ewm-db`, но у каждого своя база. Каскадное удаление между
+базами не выполняется: при удалении пользователя его события, заявки и оценки в других сервисах остаются.
 
 ![DB Schema](docs/ewm.png)
 
@@ -81,7 +79,7 @@ https://dbdiagram.io/d/ewm-6a6c6ff6c3a90dd98df8527e
 | `infra/config-server/src/main/resources/application.yaml` | сам config-server и `search-locations`                                      |
 | `infra/config-server/src/main/resources/config/core/application.yaml` | общие настройки сервисов core: Feign, Resilience4j, JPA, кэш балансировщика |
 | `infra/config-server/src/main/resources/config/core/<сервис>/application.yaml` | порт и база данных конкретного сервиса                                      |
-| `infra/config-server/src/main/resources/config/stats/stats-server/application.yaml` | stats-server                                                                |
+| `infra/config-server/src/main/resources/config/stats/<сервис>/application.yaml` | порты и параметры Collector, Aggregator, Analyzer                           |
 | `infra/config-server/src/main/resources/config/infra/gateway-server/application.yaml` | шлюз и маршруты                                                             |
 
 ## Внутренний API
@@ -113,7 +111,6 @@ https://dbdiagram.io/d/ewm-6a6c6ff6c3a90dd98df8527e
 ## Внешний API
 
 - основной сервис: [ewm-main-service-spec.json](ewm-main-service-spec.json)
-- сервис статистики: [ewm-stats-service-spec.json](ewm-stats-service-spec.json)
 - рекомендации и лайки: Postman-коллекция [postman/feature.json](postman/feature.json)
 
 Для рекомендательной системы добавлены эндпоинты event-service (заголовок `X-EWM-USER-ID` с id пользователя обязателен, иначе `400`):

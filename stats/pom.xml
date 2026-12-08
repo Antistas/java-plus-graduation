@@ -14,13 +14,11 @@
     <packaging>pom</packaging>
 
     <modules>
-        <module>stats-dto</module>
         <module>stats-avro</module>
         <module>stats-proto</module>
         <module>collector</module>
         <module>aggregator</module>
         <module>analyzer</module>
         <module>stats-client</module>
-        <module>stats-server</module>
     </modules>
 </project>
