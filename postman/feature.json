@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "ExploreWithMe - Public API + Ratings",
+    "name": "ExploreWithMe - Public API + Recommendations",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -261,6 +261,40 @@
             "url": "{{baseUrl}}/admin/compilations"
           },
           "response": []
+        },
+        {
+          "name": "08. Создать второго пользователя",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201\",()=>pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"userId2\",pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "Content-Type": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Postman Visitor {{runToken}}\",\"email\":\"postman2.{{runToken}}@example.com\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -279,7 +313,7 @@
                   "var data=pm.response.json();",
                   "pm.test(\"Ответ - массив\",()=>pm.expect(data).to.be.an(\"array\"));",
                   "function checkEvent(e) {",
-                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"views\",\"rating\");",
+                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"rating\");",
                   "pm.expect(e.id).to.be.a(\"number\");",
                   "pm.expect(e.annotation).to.be.a(\"string\");",
                   "pm.expect(e.category).to.include.all.keys(\"id\",\"name\");",
@@ -287,7 +321,6 @@
                   "pm.expect(e.initiator).to.include.all.keys(\"id\",\"name\");",
                   "pm.expect(e.paid).to.be.a(\"boolean\");",
                   "pm.expect(e.confirmedRequests).to.be.a(\"number\");",
-                  "pm.expect(e.views).to.be.a(\"number\");",
                   "pm.expect(e.rating).to.be.a(\"number\");",
                   "}",
                   "pm.test(\"Поля событий\",()=>data.forEach(checkEvent));"
@@ -314,7 +347,7 @@
                   "var data=pm.response.json();",
                   "pm.test(\"Ответ - массив\",()=>pm.expect(data).to.be.an(\"array\"));",
                   "function checkEvent(e) {",
-                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"views\",\"rating\");",
+                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"rating\");",
                   "pm.expect(e.id).to.be.a(\"number\");",
                   "pm.expect(e.annotation).to.be.a(\"string\");",
                   "pm.expect(e.category).to.include.all.keys(\"id\",\"name\");",
@@ -322,7 +355,6 @@
                   "pm.expect(e.initiator).to.include.all.keys(\"id\",\"name\");",
                   "pm.expect(e.paid).to.be.a(\"boolean\");",
                   "pm.expect(e.confirmedRequests).to.be.a(\"number\");",
-                  "pm.expect(e.views).to.be.a(\"number\");",
                   "pm.expect(e.rating).to.be.a(\"number\");",
                   "}",
                   "pm.test(\"Текстовый фильтр\",()=> {",
@@ -506,7 +538,7 @@
           "response": []
         },
         {
-          "name": "Сортировка VIEWS",
+          "name": "Сортировка RATING",
           "event": [
             {
               "listen": "test",
@@ -516,11 +548,9 @@
                   "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));",
                   "var data=pm.response.json();",
                   "pm.test(\"Ответ - массив\",()=>pm.expect(data).to.be.an(\"array\"));",
-                  "pm.test(\"По убыванию просмотров\",()=> {",
-                  "for(let i=1;",
-                  "i<data.length;",
-                  "i++) {",
-                  "    pm.expect(data[i-1].views).to.be.at.least(data[i].views);",
+                  "pm.test(\"По убыванию рейтинга\",()=> {",
+                  "for(let i=1;i<data.length;i++) {",
+                  "    pm.expect(data[i-1].rating).to.be.at.least(data[i].rating);",
                   "}",
                   "});"
                 ]
@@ -530,7 +560,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/events?categories={{categoryId}}&sort=VIEWS"
+            "url": "{{baseUrl}}/events?categories={{categoryId}}&sort=RATING"
           },
           "response": []
         },
@@ -569,7 +599,7 @@
                   "var data=pm.response.json();",
                   "pm.test(\"Ответ - массив\",()=>pm.expect(data).to.be.an(\"array\"));",
                   "function checkEvent(e) {",
-                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"views\",\"rating\");",
+                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"rating\");",
                   "pm.expect(e.id).to.be.a(\"number\");",
                   "pm.expect(e.annotation).to.be.a(\"string\");",
                   "pm.expect(e.category).to.include.all.keys(\"id\",\"name\");",
@@ -577,7 +607,6 @@
                   "pm.expect(e.initiator).to.include.all.keys(\"id\",\"name\");",
                   "pm.expect(e.paid).to.be.a(\"boolean\");",
                   "pm.expect(e.confirmedRequests).to.be.a(\"number\");",
-                  "pm.expect(e.views).to.be.a(\"number\");",
                   "pm.expect(e.rating).to.be.a(\"number\");",
                   "}",
                   "pm.test(\"Все фильтры\",()=> {",
@@ -737,6 +766,32 @@
           "response": []
         },
         {
+          "name": "Сортировка VIEWS (совместимость, сортирует по рейтингу)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));",
+                  "var data=pm.response.json();",
+                  "pm.test(\"По убыванию рейтинга\",()=> {",
+                  "for(let i=1;i<data.length;i++) {",
+                  "    pm.expect(data[i-1].rating).to.be.at.least(data[i].rating);",
+                  "}",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/events?categories={{categoryId}}&sort=VIEWS"
+          },
+          "response": []
+        },
+        {
           "name": "GET /events/{id}",
           "event": [
             {
@@ -747,7 +802,7 @@
                   "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));",
                   "var e=pm.response.json();",
                   "function checkEvent(e) {",
-                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"views\",\"rating\");",
+                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"rating\");",
                   "pm.expect(e.id).to.be.a(\"number\");",
                   "pm.expect(e.annotation).to.be.a(\"string\");",
                   "pm.expect(e.category).to.include.all.keys(\"id\",\"name\");",
@@ -755,7 +810,6 @@
                   "pm.expect(e.initiator).to.include.all.keys(\"id\",\"name\");",
                   "pm.expect(e.paid).to.be.a(\"boolean\");",
                   "pm.expect(e.confirmedRequests).to.be.a(\"number\");",
-                  "pm.expect(e.views).to.be.a(\"number\");",
                   "pm.expect(e.rating).to.be.a(\"number\");",
                   "}",
                   "pm.test(\"Полный состав полей\",()=> {",
@@ -768,6 +822,31 @@
                   "pm.expect(e.state).to.eql(\"PUBLISHED\");",
                   "});",
                   "pm.collectionVariables.set(\"initialRating\",e.rating);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-EWM-USER-ID",
+                "value": "{{userId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/events/{{eventId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /events/{id} без заголовка - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\",()=>pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -802,7 +881,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-EWM-USER-ID",
+                "value": "{{userId}}"
+              }
+            ],
             "url": "{{baseUrl}}/events/900000000000"
           },
           "response": []
@@ -810,8 +894,109 @@
       ]
     },
     {
-      "name": "02 - лайки / дизлайки",
+      "name": "02 - рекомендации и лайки",
       "item": [
+        {
+          "name": "Лайк без подтверждённой заявки - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-EWM-USER-ID",
+                "value": "{{userId2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/events/{{freeEventId}}/like"
+          },
+          "response": []
+        },
+        {
+          "name": "Лайк без заголовка - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\",()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/events/{{freeEventId}}/like"
+          },
+          "response": []
+        },
+        {
+          "name": "Заявка второго пользователя на бесплатное событие",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201\",()=>pm.response.to.have.status(201));",
+                  "pm.test(\"Заявка подтверждена\",()=>pm.expect(pm.response.json().status).to.eql(\"CONFIRMED\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{userId2}}/requests?eventId={{freeEventId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Рейтинг после заявки (регистрация = 0.8)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "setTimeout(function(){}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"rating = 0.8\",()=>pm.expect(pm.response.json().rating).to.be.closeTo(0.8,0.01));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-EWM-USER-ID",
+                "value": "{{userId2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/events/{{freeEventId}}"
+          },
+          "response": []
+        },
         {
           "name": "Поставить лайк",
           "event": [
@@ -820,21 +1005,85 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Статус 204\",()=>pm.response.to.have.status(204));",
-                  "pm.test(\"Пустое тело\",()=>pm.expect(pm.response.text()).to.eql(\"\"));"
+                  "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{baseUrl}}/user/{{userId}}/event/{{eventId}}/like"
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-EWM-USER-ID",
+                "value": "{{userId2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/events/{{freeEventId}}/like"
           },
           "response": []
         },
         {
-          "name": "Рейтинг увеличился",
+          "name": "Рейтинг после лайка (лайк = 1.0)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "setTimeout(function(){}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));",
+                  "pm.test(\"rating = 1.0\",()=>pm.expect(pm.response.json().rating).to.be.closeTo(1.0,0.01));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-EWM-USER-ID",
+                "value": "{{userId2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/events/{{freeEventId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Повторный лайк - 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-EWM-USER-ID",
+                "value": "{{userId2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/events/{{freeEventId}}/like"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /events/recommendations",
           "event": [
             {
               "listen": "test",
@@ -842,7 +1091,36 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));",
-                  "pm.test(\"rating + 1\",()=>pm.expect(pm.response.json().rating).to.eql(Number(pm.collectionVariables.get(\"initialRating\"))+1));"
+                  "var data=pm.response.json();",
+                  "pm.test(\"Ответ - массив не длиннее maxResults\",()=> {",
+                  "pm.expect(data).to.be.an(\"array\");",
+                  "pm.expect(data.length).to.be.at.most(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-EWM-USER-ID",
+                "value": "{{userId2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/events/recommendations?maxResults=5"
+          },
+          "response": []
+        },
+        {
+          "name": "Рекомендации без заголовка - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\",()=>pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -850,174 +1128,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/events/{{eventId}}"
-          },
-          "response": []
-        },
-        {
-          "name": "Повторный лайк удаляет голос",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 204\",()=>pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{baseUrl}}/user/{{userId}}/event/{{eventId}}/like"
-          },
-          "response": []
-        },
-        {
-          "name": "После удаления лайка исходный рейтинг",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));",
-                  "pm.test(\"Исходный рейтинг\",()=>pm.expect(pm.response.json().rating).to.eql(Number(pm.collectionVariables.get(\"initialRating\"))));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/events/{{eventId}}"
-          },
-          "response": []
-        },
-        {
-          "name": "Поставить дизлайк",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 204\",()=>pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{baseUrl}}/user/{{userId}}/event/{{eventId}}/dislike"
-          },
-          "response": []
-        },
-        {
-          "name": "Рейтинг уменьшился",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));",
-                  "pm.test(\"rating - 1\",()=>pm.expect(pm.response.json().rating).to.eql(Number(pm.collectionVariables.get(\"initialRating\"))-1));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/events/{{eventId}}"
-          },
-          "response": []
-        },
-        {
-          "name": "Повторный дизлайк удаляет голос",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 204\",()=>pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{baseUrl}}/user/{{userId}}/event/{{eventId}}/dislike"
-          },
-          "response": []
-        },
-        {
-          "name": "После удаления дизлайка исходный рейтинг",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));",
-                  "pm.test(\"Исходный рейтинг\",()=>pm.expect(pm.response.json().rating).to.eql(Number(pm.collectionVariables.get(\"initialRating\"))));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{baseUrl}}/events/{{eventId}}"
-          },
-          "response": []
-        },
-        {
-          "name": "Лайк неизвестного пользователя - 404",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 404\",()=>pm.response.to.have.status(404));",
-                  "var e=pm.response.json();",
-                  "pm.expect(e).to.include.all.keys(\"status\",\"reason\",\"message\",\"timestamp\");"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{baseUrl}}/user/900000000000/event/{{eventId}}/like"
-          },
-          "response": []
-        },
-        {
-          "name": "Дизлайк неизвестного события - 404",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 404\",()=>pm.response.to.have.status(404));",
-                  "var e=pm.response.json();",
-                  "pm.expect(e).to.include.all.keys(\"status\",\"reason\",\"message\",\"timestamp\");"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": "{{baseUrl}}/user/{{userId}}/event/900000000000/dislike"
+            "url": "{{baseUrl}}/events/recommendations"
           },
           "response": []
         }
@@ -1038,7 +1149,7 @@
                   "var data=pm.response.json();",
                   "pm.expect(data).to.be.an(\"array\");",
                   "function checkEvent(e) {",
-                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"views\",\"rating\");",
+                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"rating\");",
                   "pm.expect(e.rating).to.be.a(\"number\");",
                   "}",
                   "function checkCompilation(c) {",
@@ -1144,7 +1255,7 @@
                   "pm.test(\"Статус 200\",()=>pm.response.to.have.status(200));",
                   "var data=pm.response.json();",
                   "function checkEvent(e) {",
-                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"views\",\"rating\");",
+                  "pm.expect(e).to.include.all.keys(\"id\",\"annotation\",\"category\",\"eventDate\",\"initiator\",\"paid\",\"title\",\"confirmedRequests\",\"rating\");",
                   "pm.expect(e.rating).to.be.a(\"number\");",
                   "}",
                   "function checkCompilation(c) {",
@@ -1423,8 +1534,8 @@
       "value": ""
     },
     {
-      "key": "initialRating",
-      "value": "0"
+      "key": "userId2",
+      "value": ""
     }
   ]
 }
