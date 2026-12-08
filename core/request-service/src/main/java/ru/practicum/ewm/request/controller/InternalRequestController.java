@@ -24,4 +24,10 @@ public class InternalRequestController implements RequestClient {
         log.debug("INTERNAL: POST /internal/requests/confirmed-counts | eventIds={}", eventIds);
         return requestService.getConfirmedCounts(eventIds);
     }
+
+    @Override
+    public boolean hasConfirmedRequest(long userId, long eventId) {
+        log.debug("INTERNAL: GET /internal/requests/users/{}/events/{}/confirmed", userId, eventId);
+        return requestService.hasConfirmedRequest(userId, eventId);
+    }
 }

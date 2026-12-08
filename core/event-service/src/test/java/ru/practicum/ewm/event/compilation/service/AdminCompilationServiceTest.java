@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,7 +58,7 @@ class AdminCompilationServiceTest {
             compilation.setId(10L);
             return compilation;
         });
-        when(eventEnricher.toShortDtos(any(), anyBoolean())).thenReturn(List.of());
+        when(eventEnricher.toShortDtos(any())).thenReturn(List.of());
 
         CompilationDto result = compilationService.createCompilation(
                 new NewCompilationDto(Set.of(1L, 2L), null, "Летние события")
@@ -81,7 +80,7 @@ class AdminCompilationServiceTest {
 
         when(compilationRepository.findById(7L)).thenReturn(Optional.of(compilation));
         when(compilationRepository.save(compilation)).thenReturn(compilation);
-        when(eventEnricher.toShortDtos(any(), anyBoolean())).thenReturn(List.of());
+        when(eventEnricher.toShortDtos(any())).thenReturn(List.of());
 
         CompilationDto result = compilationService.updateCompilation(
                 7L,

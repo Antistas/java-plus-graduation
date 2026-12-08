@@ -1,0 +1,7 @@
+aggregator:
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    group-id: aggregator
+    user-actions-topic: stats.user-actions.v1
+    similarity-topic: stats.events-similarity.v1
+    poll-timeout: 500ms

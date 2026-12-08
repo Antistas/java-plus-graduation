@@ -19,6 +19,5 @@
         <module>user-service</module>
         <module>event-service</module>
         <module>request-service</module>
-        <module>rating-service</module>
     </modules>
 </project>

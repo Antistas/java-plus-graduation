@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package stats.message.recommendation;
+
+option java_multiple_files = true;
+option java_package = "ru.practicum.ewm.stats.proto";
+
+// Запрос рекомендаций для пользователя
+message UserPredictionsRequestProto {
+  int64 user_id = 1;      // пользователь, для которого считаются рекомендации
+  int32 max_results = 2;  // максимальное число мероприятий в ответе
+}
+
+// Запрос мероприятий, похожих на указанное
+message SimilarEventsRequestProto {
+  int64 event_id = 1;     // мероприятие, для которого ищутся похожие
+  int64 user_id = 2;      // пользователь: мероприятия, с которыми он взаимодействовал, исключаются
+  int32 max_results = 3;  // максимальное число мероприятий в ответе
+}
+
+// Запрос суммы весов взаимодействий по мероприятиям
+message InteractionsCountRequestProto {
+  repeated int64 event_id = 1;  // идентификаторы мероприятий
+}
+
+// Мероприятие с числовой оценкой: предсказанная оценка, коэффициент сходства
+// или сумма весов взаимодействий, в зависимости от вызванного метода
+message RecommendedEventProto {
+  int64 event_id = 1;  // идентификатор мероприятия
+  double score = 2;    // оценка
+}

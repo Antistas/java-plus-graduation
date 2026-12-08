@@ -19,50 +19,123 @@ services:
     container_name: config-server
     environment:
       EUREKA_URI: http://discovery-server:8761/eureka/
-    depends_on:
-      discovery-server:
-        condition: service_healthy
-
-  stats-db:
-    image: postgres:16.1
-    container_name: stats-db
-    environment:
-      POSTGRES_DB: stats
-      POSTGRES_USER: stats
-      POSTGRES_PASSWORD: stats
-    ports:
-      - "5432:5432"
+    # Сервер конфигурации готов, когда виден в полном списке сервисов Eureka: именно его запрашивают клиенты
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U stats -d stats"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  # Сервис статистики: случайный порт, настройки из config-server
-  stats-server:
-    build: stats/stats-server
-    container_name: stats-server
-    environment:
-      EUREKA_URI: http://discovery-server:8761/eureka/
-      SPRING_DATASOURCE_URL: jdbc:postgresql://stats-db:5432/stats
-      SPRING_DATASOURCE_USERNAME: stats
-      SPRING_DATASOURCE_PASSWORD: stats
-    # Сервис здоров, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/STATS-SERVER || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps | grep -q CONFIG-SERVER"]
       interval: 5s
       timeout: 5s
       retries: 60
     depends_on:
-      stats-db:
+      discovery-server:
         condition: service_healthy
+
+  # Apache Kafka (режим KRaft, без ZooKeeper).
+  # Для контейнеров брокер доступен по kafka:29092, с хоста (IDE, отладка) — по localhost:9092
+  kafka:
+    image: confluentinc/confluent-local:7.4.3
+    hostname: kafka
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092'
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:29093'
+      KAFKA_LISTENERS: 'PLAINTEXT://kafka:29092,CONTROLLER://kafka:29093,PLAINTEXT_HOST://0.0.0.0:9092'
+      CLUSTER_ID: 'K0EA9p0yEe6MkAAAAkKsEg'
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server kafka:29092 --list > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  # Создаёт топики и завершается
+  kafka-init-topics:
+    image: confluentinc/confluent-local:7.4.3
+    container_name: kafka-init-topics
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command: "bash -c \
+                'kafka-topics --create --topic stats.user-actions.v1 \
+                             --partitions 1 --replication-factor 1 --if-not-exists \
+                             --bootstrap-server kafka:29092 && \
+                kafka-topics --create --topic stats.events-similarity.v1 \
+                             --partitions 1 --replication-factor 1 --if-not-exists \
+                             --bootstrap-server kafka:29092'"
+    init: true
+
+  # Collector: принимает действия пользователей по gRPC и пишет их в Kafka.
+  # Порт случайный, адрес клиенты получают из Eureka
+  collector:
+    build: stats/collector
+    container_name: collector
+    environment:
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    # Сервис здоров, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/COLLECTOR || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      kafka-init-topics:
+        condition: service_completed_successfully
       discovery-server:
         condition: service_healthy
       config-server:
-        condition: service_started
+        condition: service_healthy
+
+  # Aggregator: читает действия пользователей из Kafka и считает сходство мероприятий
+  aggregator:
+    build: stats/aggregator
+    container_name: aggregator
+    environment:
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/AGGREGATOR || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      kafka-init-topics:
+        condition: service_completed_successfully
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+
+  # Analyzer: сохраняет данные из Kafka в базу и отдаёт рекомендации по gRPC.
+  # Порт случайный, адрес клиенты получают из Eureka
+  analyzer:
+    build: stats/analyzer
+    container_name: analyzer
+    environment:
+      EUREKA_URI: http://discovery-server:8761/eureka/
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_DATASOURCE_URL: jdbc:postgresql://ewm-db:5432/ewm_analyzer
+      SPRING_DATASOURCE_USERNAME: ewm
+      SPRING_DATASOURCE_PASSWORD: ewm
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/ANALYZER || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      ewm-db:
+        condition: service_healthy
+      kafka-init-topics:
+        condition: service_completed_successfully
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
 
   # Общий контейнер PostgreSQL для сервисов core: у каждого сервиса своя база
-  # (ewm_users, ewm_events, ewm_requests, ewm_ratings), базы создаёт init-скрипт
+  # (ewm_users, ewm_events, ewm_requests, ewm_analyzer), базы создаёт init-скрипт
   ewm-db:
     image: postgres:16.1
     container_name: ewm-db
@@ -81,7 +154,7 @@ services:
     healthcheck:
       # По TCP: во время выполнения init-скрипта PostgreSQL слушает только сокет,
       # поэтому контейнер станет healthy, когда все базы уже созданы
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ewm -d ewm_ratings"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ewm -d ewm_analyzer"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -155,29 +228,6 @@ services:
       config-server:
         condition: service_started
 
-  # Лайки и дизлайки событий: случайный порт, наружу доступен только через gateway-server
-  rating-service:
-    build: core/rating-service
-    container_name: rating-service
-    environment:
-      EUREKA_URI: http://discovery-server:8761/eureka/
-      SPRING_DATASOURCE_URL: jdbc:postgresql://ewm-db:5432/ewm_ratings
-      SPRING_DATASOURCE_USERNAME: ewm
-      SPRING_DATASOURCE_PASSWORD: ewm
-    # Сервис здоров, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/RATING-SERVICE || exit 1"]
-      interval: 5s
-      timeout: 5s
-      retries: 60
-    depends_on:
-      ewm-db:
-        condition: service_healthy
-      discovery-server:
-        condition: service_healthy
-      config-server:
-        condition: service_started
-
   # API-шлюз: единая точка входа на порту 8080
   gateway-server:
     build: infra/gateway-server
@@ -193,15 +243,17 @@ services:
       retries: 30
     # Шлюз стартует, когда все сервисы уже в реестре: к моменту его готовности маршруты рабочие
     depends_on:
-      stats-server:
-        condition: service_healthy
       user-service:
         condition: service_healthy
       event-service:
         condition: service_healthy
       request-service:
         condition: service_healthy
-      rating-service:
+      collector:
+        condition: service_healthy
+      aggregator:
+        condition: service_healthy
+      analyzer:
         condition: service_healthy
       discovery-server:
         condition: service_healthy

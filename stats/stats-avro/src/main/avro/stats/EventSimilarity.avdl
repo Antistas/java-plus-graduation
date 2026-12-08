@@ -1,0 +1,11 @@
+@namespace("ru.practicum.ewm.stats.avro")
+protocol EventSimilarityProtocol {
+
+	// Сходство пары мероприятий: топик stats.events-similarity.v1
+	record EventSimilarityAvro {
+		long eventA;             // идентификатор мероприятия, он всегда меньше eventB
+		long eventB;             // идентификатор мероприятия, он всегда больше eventA
+		double score;            // коэффициент сходства
+		timestamp_ms timestamp;  // время действия, вызвавшего пересчёт
+	}
+}

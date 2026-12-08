@@ -1,8 +1,8 @@
-# Общие настройки сервисов группы core (user, event, request, rating).
+# Общие настройки сервисов группы core (user, event, request).
 # Настройки конкретного сервиса лежат в config/core/<имя-сервиса>/application.yaml;
 # ключи в этих файлах не пересекаются с общими.
 # Config Server отдаёт application.yaml из любой search-location всем приложениям,
-# поэтому файл видят и stats-server с gateway-server; свойства подобраны так,
+# поэтому файл видят и gateway-server с сервисами stats; свойства подобраны так,
 # что для них они безвредны (а короткий кэш балансировщика полезен и шлюзу).
 
 eureka:
@@ -33,6 +33,21 @@ spring:
           default:
             connect-timeout: 2000
             read-timeout: 5000
+
+grpc:
+  client:
+    # Имена соответствуют @GrpcClient в stats-client. Адреса экземпляров клиент берёт из Eureka:
+    # порт gRPC сервис публикует в метаданных (gRPC_port)
+    collector:
+      address: 'discovery:///collector'
+      enableKeepAlive: true
+      keepAliveWithoutCalls: true
+      negotiationType: plaintext
+    analyzer:
+      address: 'discovery:///analyzer'
+      enableKeepAlive: true
+      keepAliveWithoutCalls: true
+      negotiationType: plaintext
 
 resilience4j:
   circuitbreaker:

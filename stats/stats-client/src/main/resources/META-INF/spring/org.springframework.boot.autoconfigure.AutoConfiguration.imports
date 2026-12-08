@@ -1,1 +1,1 @@
-ru.practicum.stats.client.StatsClientAutoConfiguration
+ru.practicum.stats.client.grpc.GrpcStatsClientAutoConfiguration

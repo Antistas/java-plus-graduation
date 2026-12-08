@@ -16,6 +16,9 @@ eureka:
     service-url:
       defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/
   server:
+    # Кэш только для чтения отключён: список сервисов всегда актуален. Иначе клиент, стартующий сразу
+    # после регистрации config-server, может получить устаревший пустой список и не найти сервер конфигурации
+    use-read-only-response-cache: false
     # Кэш ответов реестра обновляется раз в 5 с вместо 30 с:
     # новые экземпляры сервисов становятся видны клиентам быстрее
     response-cache-update-interval-ms: 5000

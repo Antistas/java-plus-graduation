@@ -12,7 +12,3 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:6542/ewm_events}
     username: ${SPRING_DATASOURCE_USERNAME:ewm}
     password: ${SPRING_DATASOURCE_PASSWORD:ewm}
-
-stats-server:
-  # Имя сервиса статистики в Eureka, его использует StatsClient
-  service-id: stats-server

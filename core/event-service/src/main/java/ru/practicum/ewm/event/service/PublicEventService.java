@@ -37,9 +37,14 @@ public class PublicEventService {
     private final EventRepository eventRepository;
     private final EventEnricher eventEnricher;
 
+    /**
+     * Просмотры больше не считаются отдельным показателем, поэтому VIEWS (значение из
+     * спецификации API) и RATING сортируют одинаково: по рейтингу от большего к меньшему.
+     */
     public enum EventSort {
         EVENT_DATE,
-        VIEWS
+        VIEWS,
+        RATING
     }
 
     public List<EventShortDto> getEvents(
@@ -80,9 +85,10 @@ public class PublicEventService {
         boolean categoriesEmpty = categories == null || categories.isEmpty();
         List<Long> categoryIds = categoriesEmpty ? List.of(-1L) : categories;
 
-        // Фильтр по доступности и сортировка по просмотрам требуют данных других сервисов,
+        // Фильтр по доступности и сортировка по рейтингу требуют данных других сервисов,
         // поэтому в этих случаях страница выбирается в памяти, а не в БД
-        boolean pageInMemory = onlyAvailable || eventSort == EventSort.VIEWS;
+        boolean sortByRating = eventSort != EventSort.EVENT_DATE;
+        boolean pageInMemory = onlyAvailable || sortByRating;
         Pageable pageable = pageInMemory
                 ? Pageable.unpaged()
                 : new OffsetPageRequest(from, size, Sort.unsorted());
@@ -108,17 +114,16 @@ public class PublicEventService {
                     .toList();
         }
 
-        Map<Long, Long> views;
-        if (eventSort == EventSort.VIEWS) {
-            views = eventEnricher.getViews(events);
+        Map<Long, Double> ratings = null;
+        if (sortByRating) {
+            Map<Long, Double> eventRatings = eventEnricher.getRatings(events);
+            ratings = eventRatings;
             events = events.stream()
                     .sorted(Comparator
-                            .<Event>comparingLong(event -> views.getOrDefault(event.getId(), 0L))
+                            .<Event>comparingDouble(event -> eventRatings.getOrDefault(event.getId(), 0.0))
                             .reversed()
                             .thenComparing(Event::getId))
                     .toList();
-        } else {
-            views = null;
         }
 
         if (pageInMemory) {
@@ -128,7 +133,7 @@ public class PublicEventService {
         return eventEnricher.toShortDtos(
                 events,
                 confirmedRequests,
-                views != null ? views : eventEnricher.getViews(events)
+                ratings != null ? ratings : eventEnricher.getRatings(events)
         );
     }
 
@@ -136,7 +141,7 @@ public class PublicEventService {
         Event event = eventRepository.findByIdAndState(eventId, EventState.PUBLISHED)
                 .orElseThrow(() -> new NotFoundException("Event id=" + eventId + " was not found"));
 
-        return eventEnricher.toFullDto(event, true);
+        return eventEnricher.toFullDto(event);
     }
 
     private LocalDateTime parseDate(String value, boolean endOfDay) {

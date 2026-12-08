@@ -17,7 +17,6 @@ class FallbackFactoriesTest {
     @Test
     void nonCriticalCallsShouldReturnEmptyDataWhenServiceUnavailable() {
         assertTrue(new RequestClientFallbackFactory().create(unavailable).getConfirmedCounts(List.of(1L)).isEmpty());
-        assertTrue(new RatingClientFallbackFactory().create(unavailable).getRatings(List.of(1L)).isEmpty());
         assertTrue(new UserClientFallbackFactory().create(unavailable).getUsers(List.of(1L)).isEmpty());
     }
 
@@ -27,6 +26,9 @@ class FallbackFactoriesTest {
                 () -> new UserClientFallbackFactory().create(unavailable).getUser(1L));
         assertThrows(ServiceUnavailableException.class,
                 () -> new EventClientFallbackFactory().create(unavailable).getEvent(1L));
+        // Участие нельзя подтвердить значением по умолчанию
+        assertThrows(ServiceUnavailableException.class,
+                () -> new RequestClientFallbackFactory().create(unavailable).hasConfirmedRequest(1L, 2L));
     }
 
     @Test

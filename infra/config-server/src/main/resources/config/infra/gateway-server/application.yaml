@@ -45,12 +45,6 @@ spring:
           order: 6
           predicates:
             - Path=/events,/events/**,/categories,/categories/**,/compilations,/compilations/**
-        # Дополнительная функциональность: лайки и дизлайки
-        - id: rating-service-private-api
-          uri: lb://rating-service
-          order: 7
-          predicates:
-            - Path=/user/{userId}/event/{eventId}/like,/user/{userId}/event/{eventId}/dislike
 
 eureka:
   client:

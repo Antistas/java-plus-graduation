@@ -11,7 +11,7 @@
 Пользователи
 1) публикуют события,  
 2) подают заявки на участие,
-3) оценивают события.
+3) ставят лайки посещённым событиям и получают рекомендации.
 
 Администраторы:
 1) модерируют события
@@ -24,22 +24,24 @@ flowchart LR
     gateway --> user[user-service]
     gateway --> event[event-service]
     gateway --> request[request-service]
-    gateway --> rating[rating-service]
 
     event -. Feign .-> user
     event -. Feign .-> request
-    event -. Feign .-> rating
-    event -. StatsClient .-> stats[stats-server]
+    event -. gRPC .-> collector[collector]
+    event -. gRPC .-> analyzer[analyzer]
+    request -. gRPC .-> collector
     request -. Feign .-> user
     request -. Feign .-> event
-    rating -. Feign .-> user
-    rating -. Feign .-> event
+
+    collector -->|stats.user-actions.v1| kafka{{Kafka}}
+    kafka --> aggregator[aggregator]
+    aggregator -->|stats.events-similarity.v1| kafka
+    kafka --> analyzer
 
     user --> db[(ewm-db: ewm_users)]
     event --> db2[(ewm-db: ewm_events)]
     request --> db3[(ewm-db: ewm_requests)]
-    rating --> db4[(ewm-db: ewm_ratings)]
-    stats --> sdb[(stats-db)]
+    analyzer --> db4[(ewm-db: ewm_analyzer)]
 ```
 
 Все сервисы регистрируются в **discovery-server** (порт `8761`) и получают настройки  из **config-server**. 
@@ -53,16 +55,17 @@ flowchart LR
 | `core/user-service` |  `ewm_users` | администрирование пользователей |
 | `core/event-service` | `ewm_events` | события, категории, подборки |
 | `core/request-service` |  `ewm_requests` | заявки на участие |
-| `core/rating-service` | `ewm_ratings` | доп. функциональность: лайки и дизлайки |
 | `core/interaction-api` |  | общий контракт: Feign-клиенты, внутренние DTO, исключения, обработчик ошибок |
-| `stats/stats-server` | `stats-db` | сервис статистики просмотров |
-| `stats/stats-client`, `stats/stats-dto` |  | клиент и DTO статистики |
+| `stats/stats-avro`, `stats/stats-proto` |  | Avro-схемы сообщений Kafka и gRPC-контракты рекомендательной системы |
+| `stats/collector` |  | принимает действия пользователей по gRPC и отправляет их в Kafka |
+| `stats/aggregator` |  | считает сходство событий по действиям пользователей |
+| `stats/analyzer` | `ewm_analyzer` | хранит оценки и сходство, отдаёт рейтинг и рекомендации по gRPC |
+| `stats/stats-client` |  | gRPC-клиенты Collector и Analyzer |
 
 ### Хранение данных
 
-Сервисы core используют один контейнер PostgreSQL `ewm-db`, но у каждого своя база.  Статистика хранится в отдельном
-контейнере `stats-db`. Каскадное удаление между базами не выполняется: при удалении пользователя его события,
-заявки и оценки в других сервисах остаются.
+Сервисы core и Analyzer используют один контейнер PostgreSQL `ewm-db`, но у каждого своя база. Каскадное удаление между
+базами не выполняется: при удалении пользователя его события, заявки и оценки в других сервисах остаются.
 
 ![DB Schema](docs/ewm.png)
 
@@ -76,7 +79,7 @@ https://dbdiagram.io/d/ewm-6a6c6ff6c3a90dd98df8527e
 | `infra/config-server/src/main/resources/application.yaml` | сам config-server и `search-locations`                                      |
 | `infra/config-server/src/main/resources/config/core/application.yaml` | общие настройки сервисов core: Feign, Resilience4j, JPA, кэш балансировщика |
 | `infra/config-server/src/main/resources/config/core/<сервис>/application.yaml` | порт и база данных конкретного сервиса                                      |
-| `infra/config-server/src/main/resources/config/stats/stats-server/application.yaml` | stats-server                                                                |
+| `infra/config-server/src/main/resources/config/stats/<сервис>/application.yaml` | порты и параметры Collector, Aggregator, Analyzer                           |
 | `infra/config-server/src/main/resources/config/infra/gateway-server/application.yaml` | шлюз и маршруты                                                             |
 
 ## Внутренний API
@@ -89,7 +92,6 @@ https://dbdiagram.io/d/ewm-6a6c6ff6c3a90dd98df8527e
 | user-service | `GET /internal/users?ids=1&ids=2` | список id | `List<UserShortDto>` (несуществующие id пропускаются) |
 | event-service | `GET /internal/events/{eventId}` | — | `EventInternalDto {id, initiatorId, state, participantLimit, requestModeration}`; 404, если события нет |
 | request-service | `POST /internal/requests/confirmed-counts` | JSON-массив id событий | `{eventId: число подтверждённых заявок}` |
-| rating-service | `POST /internal/ratings/sums` | JSON-массив id событий | `{eventId: рейтинг (лайки − дизлайки)}` |
 
 ### Отказоустойчивость
 
@@ -99,9 +101,9 @@ https://dbdiagram.io/d/ewm-6a6c6ff6c3a90dd98df8527e
 | Недоступен | Поведение |
 |---|---|
 | request-service | `confirmedRequests = 0` в событиях |
-| rating-service | `rating = 0` в событиях |
+| analyzer | `rating = 0` в событиях, `GET /events/recommendations` отвечает `503` |
+| collector | лайк отвечает `503`; просмотры и регистрации не ломают основной запрос, ошибка только логируется |
 | user-service | инициатор события возвращается только с `id`; операции, где нужно убедиться в существовании пользователя (создание события, заявки, оценки), отвечают `503` |
-| stats-server | `views = 0` |
 | event-service | заявки и оценки отвечают `503` — без данных о событии их нельзя проверить |
 
 Публичный API событий, категорий и подборок продолжает работать, даже когда запущен только event-service.
@@ -109,8 +111,19 @@ https://dbdiagram.io/d/ewm-6a6c6ff6c3a90dd98df8527e
 ## Внешний API
 
 - основной сервис: [ewm-main-service-spec.json](ewm-main-service-spec.json)
-- сервис статистики: [ewm-stats-service-spec.json](ewm-stats-service-spec.json)
-- дополнительная функциональность (лайки): Postman-коллекция [postman/feature.json](postman/feature.json)
+- рекомендации и лайки: Postman-коллекция [postman/feature.json](postman/feature.json)
+
+Для рекомендательной системы добавлены эндпоинты event-service (заголовок `X-EWM-USER-ID` с id пользователя обязателен, иначе `400`):
+
+| Метод и путь | Назначение |
+|---|---|
+| `GET /events/{id}` | событие; просмотр отправляется как действие `VIEW` |
+| `GET /events/recommendations?maxResults=10` | рекомендованные события для пользователя |
+| `PUT /events/{eventId}/like` | лайк; только при подтверждённой заявке на участие, иначе `400` |
+
+Поле `rating` в событии заменило `views`. Вес действий: просмотр `0.4`, регистрация `0.8`, лайк `1.0`;
+рейтинг события — сумма максимальных весов по пользователям. Сортировка `sort=VIEWS` и `sort=RATING` работает по рейтингу.
+Заявка на участие (`POST /users/{userId}/requests`) отправляет действие `REGISTER`.
 
 Все запросы выполняются через шлюз: `http://localhost:8080`.
 

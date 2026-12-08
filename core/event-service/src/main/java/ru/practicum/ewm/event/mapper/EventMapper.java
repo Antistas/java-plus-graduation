@@ -47,7 +47,7 @@ public final class EventMapper {
      * поэтому передаются отдельно.
      */
     public static EventFullDto toEventFullDto(Event event, UserShortDto initiator,
-                                              long confirmedRequests, long views, long rating) {
+                                              long confirmedRequests, double rating) {
         return EventFullDto.builder()
                 .id(event.getId())
                 .annotation(event.getAnnotation())
@@ -64,13 +64,12 @@ public final class EventMapper {
                 .createdOn(event.getCreatedOn())
                 .publishedOn(event.getPublishedOn())
                 .confirmedRequests(confirmedRequests)
-                .views(views)
                 .rating(rating)
                 .build();
     }
 
     public static EventShortDto toEventShortDto(Event event, UserShortDto initiator,
-                                                long confirmedRequests, long views, long rating) {
+                                                long confirmedRequests, double rating) {
         return EventShortDto.builder()
                 .id(event.getId())
                 .annotation(event.getAnnotation())
@@ -80,7 +79,6 @@ public final class EventMapper {
                 .paid(event.getPaid())
                 .title(event.getTitle())
                 .confirmedRequests(confirmedRequests)
-                .views(views)
                 .rating(rating)
                 .build();
     }

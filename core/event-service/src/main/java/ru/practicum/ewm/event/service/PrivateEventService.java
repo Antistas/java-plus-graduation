@@ -49,7 +49,7 @@ public class PrivateEventService {
 
         List<Event> events = eventRepository.findAllByInitiatorId(
                 userId, new OffsetPageRequest(from, size, Sort.by("id")));
-        return eventEnricher.toShortDtos(events, false);
+        return eventEnricher.toShortDtos(events);
     }
 
     @Transactional
@@ -67,15 +67,15 @@ public class PrivateEventService {
         Event saved = eventRepository.save(EventMapper.toEntity(newEventDto, category, userId));
         log.info("Event created with id: {}", saved.getId());
 
-        // Новое событие: заявок, просмотров и оценок ещё нет
-        return EventMapper.toEventFullDto(saved, initiator, 0L, 0L, 0L);
+        // Новое событие: заявок и оценок ещё нет
+        return EventMapper.toEventFullDto(saved, initiator, 0L, 0.0);
     }
 
     public EventFullDto getEventById(Long userId, Long eventId) {
         log.info("Getting event {} for user {}", eventId, userId);
 
         checkUserIfAvailable(userId);
-        return eventEnricher.toFullDto(findOwnEvent(userId, eventId), false);
+        return eventEnricher.toFullDto(findOwnEvent(userId, eventId));
     }
 
     @Transactional
@@ -109,7 +109,7 @@ public class PrivateEventService {
 
         Event updated = eventRepository.save(event);
         log.info("Event {} updated", eventId);
-        return eventEnricher.toFullDto(updated, false);
+        return eventEnricher.toFullDto(updated);
     }
 
     private Event findOwnEvent(Long userId, Long eventId) {

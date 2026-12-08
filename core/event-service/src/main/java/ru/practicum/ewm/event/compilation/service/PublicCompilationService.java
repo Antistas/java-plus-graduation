@@ -38,7 +38,7 @@ public class PublicCompilationService {
         Map<Long, Event> events = new LinkedHashMap<>();
         compilations.forEach(compilation -> publishedEvents(compilation)
                 .forEach(event -> events.putIfAbsent(event.getId(), event)));
-        Map<Long, EventShortDto> eventDtos = eventEnricher.toShortDtos(List.copyOf(events.values()), true)
+        Map<Long, EventShortDto> eventDtos = eventEnricher.toShortDtos(List.copyOf(events.values()))
                 .stream()
                 .collect(Collectors.toMap(EventShortDto::getId, Function.identity()));
 
@@ -53,7 +53,7 @@ public class PublicCompilationService {
     public CompilationDto getCompilation(long compilationId) {
         Compilation compilation = compilationRepository.findById(compilationId)
                 .orElseThrow(() -> new NotFoundException("Compilation id=" + compilationId + " was not found"));
-        return toDto(compilation, eventEnricher.toShortDtos(publishedEvents(compilation), true));
+        return toDto(compilation, eventEnricher.toShortDtos(publishedEvents(compilation)));
     }
 
     private List<Event> publishedEvents(Compilation compilation) {
