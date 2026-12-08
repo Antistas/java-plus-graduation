@@ -27,6 +27,9 @@ class FallbackFactoriesTest {
                 () -> new UserClientFallbackFactory().create(unavailable).getUser(1L));
         assertThrows(ServiceUnavailableException.class,
                 () -> new EventClientFallbackFactory().create(unavailable).getEvent(1L));
+        // Участие нельзя подтвердить значением по умолчанию
+        assertThrows(ServiceUnavailableException.class,
+                () -> new RequestClientFallbackFactory().create(unavailable).hasConfirmedRequest(1L, 2L));
     }
 
     @Test

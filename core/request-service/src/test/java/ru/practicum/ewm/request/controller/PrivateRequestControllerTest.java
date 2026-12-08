@@ -11,6 +11,8 @@ import ru.practicum.ewm.request.controller.PrivateRequestController;
 import ru.practicum.ewm.request.dto.ParticipationRequestDto;
 import ru.practicum.ewm.request.model.RequestStatus;
 import ru.practicum.ewm.request.service.PrivateRequestService;
+import ru.practicum.stats.client.grpc.CollectorClient;
+import ru.practicum.stats.client.grpc.StatsClientException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,6 +33,9 @@ class PrivateRequestControllerTest {
 
     @MockBean
     private PrivateRequestService requestService;
+
+    @MockBean
+    private CollectorClient collectorClient;
 
     private ParticipationRequestDto requestDto;
 
@@ -108,6 +113,31 @@ class PrivateRequestControllerTest {
                 .andExpect(jsonPath("$.status").value("PENDING"));
 
         verify(requestService, times(1)).addParticipationRequest(eq(1L), eq(1L));
+        verify(collectorClient).sendRegister(1L, 1L);
+    }
+
+    @Test
+    void addParticipationRequest_WhenCollectorUnavailable_ShouldStillCreateRequest() throws Exception {
+        when(requestService.addParticipationRequest(anyLong(), anyLong())).thenReturn(requestDto);
+        doThrow(new StatsClientException("collector is down", null))
+                .when(collectorClient).sendRegister(anyLong(), anyLong());
+
+        mockMvc.perform(post("/users/1/requests")
+                        .param("eventId", "1"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1L));
+    }
+
+    @Test
+    void addParticipationRequest_WhenServiceFails_ShouldNotSendRegistration() throws Exception {
+        when(requestService.addParticipationRequest(anyLong(), anyLong()))
+                .thenThrow(new ru.practicum.ewm.api.exception.ConflictException("Duplicate request already exists"));
+
+        mockMvc.perform(post("/users/1/requests")
+                        .param("eventId", "1"))
+                .andExpect(status().isConflict());
+
+        verifyNoInteractions(collectorClient);
     }
 
     @Test

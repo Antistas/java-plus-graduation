@@ -71,7 +71,7 @@ public class AdminCompilationService {
         List<Event> events = List.copyOf(compilation.getEvents());
         return new CompilationDto(
                 compilation.getId(),
-                eventEnricher.toShortDtos(events, true),
+                eventEnricher.toShortDtos(events),
                 compilation.getPinned(),
                 compilation.getTitle()
         );

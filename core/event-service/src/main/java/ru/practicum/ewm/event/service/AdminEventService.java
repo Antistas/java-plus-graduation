@@ -73,7 +73,7 @@ public class AdminEventService {
 
         OffsetPageRequest pageable = new OffsetPageRequest(from, size, Sort.by("id"));
         // Инициаторы, заявки и рейтинги всей страницы загружаются пакетно
-        return eventEnricher.toFullDtos(eventRepository.findAll(specification, pageable).getContent(), false);
+        return eventEnricher.toFullDtos(eventRepository.findAll(specification, pageable).getContent());
     }
 
     @Transactional
@@ -115,7 +115,7 @@ public class AdminEventService {
             event.setState(EventState.CANCELED);
         }
 
-        return eventEnricher.toFullDto(eventRepository.save(event), false);
+        return eventEnricher.toFullDto(eventRepository.save(event));
     }
 
     private List<EventState> parseStates(List<String> states) {

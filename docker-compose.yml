@@ -19,9 +19,9 @@ services:
     container_name: config-server
     environment:
       EUREKA_URI: http://discovery-server:8761/eureka/
-    # Сервер конфигурации готов, когда зарегистрировался в Eureka (порт случайный, поэтому проверка через реестр)
+    # Сервер конфигурации готов, когда виден в полном списке сервисов Eureka: именно его запрашивают клиенты
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps/CONFIG-SERVER || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://discovery-server:8761/eureka/apps | grep -q CONFIG-SERVER"]
       interval: 5s
       timeout: 5s
       retries: 60
@@ -313,6 +313,12 @@ services:
       request-service:
         condition: service_healthy
       rating-service:
+        condition: service_healthy
+      collector:
+        condition: service_healthy
+      aggregator:
+        condition: service_healthy
+      analyzer:
         condition: service_healthy
       discovery-server:
         condition: service_healthy

@@ -21,6 +21,12 @@ public class RequestClientFallbackFactory implements FallbackFactory<RequestClie
                 log.warn("request-service is unavailable, confirmedRequests = 0: {}", cause.toString());
                 return Map.of();
             }
+
+            @Override
+            public boolean hasConfirmedRequest(long userId, long eventId) {
+                // Подтверждение участия нельзя подменить значением по умолчанию
+                throw FallbackSupport.unavailable("request-service", cause);
+            }
         };
     }
 }

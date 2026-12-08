@@ -1,6 +1,8 @@
 package ru.practicum.ewm.api.client;
 
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import ru.practicum.ewm.api.client.fallback.RequestClientFallbackFactory;
@@ -22,4 +24,11 @@ public interface RequestClient {
      */
     @PostMapping("/internal/requests/confirmed-counts")
     Map<Long, Long> getConfirmedCounts(@RequestBody List<Long> eventIds);
+
+    /**
+     * Есть ли у пользователя подтверждённая заявка на событие, то есть посетил ли он его.
+     * Если сервис недоступен, ответить нельзя, поэтому выбрасывается ServiceUnavailableException.
+     */
+    @GetMapping("/internal/requests/users/{userId}/events/{eventId}/confirmed")
+    boolean hasConfirmedRequest(@PathVariable("userId") long userId, @PathVariable("eventId") long eventId);
 }

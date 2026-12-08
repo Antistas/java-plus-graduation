@@ -45,7 +45,7 @@ class PublicEventServiceTest {
                 .thenReturn(List.of(unlimited, full, free));
         Map<Long, Long> confirmed = Map.of(2L, 2L, 3L, 1L);
         when(eventEnricher.getConfirmedRequests(List.of(unlimited, full, free))).thenReturn(confirmed);
-        when(eventEnricher.getViews(List.of(free))).thenReturn(Map.of());
+        when(eventEnricher.getRatings(List.of(free))).thenReturn(Map.of());
 
         eventService.getEvents(null, null, null, null, null, true, null, 1, 10);
 
@@ -58,19 +58,35 @@ class PublicEventServiceTest {
     }
 
     @Test
-    void sortByViewsShouldOrderByViewsDescending() {
+    void sortByRatingShouldOrderByRatingDescending() {
         Event first = event(1L, 0);
         Event second = event(2L, 0);
         when(eventRepository.findPublicEvents(eq(EventState.PUBLISHED), anyString(), anyBoolean(), anyList(),
                 anyBoolean(), anyBoolean(), anyBoolean(), any(), any(), any(Pageable.class)))
                 .thenReturn(List.of(first, second));
         when(eventEnricher.getConfirmedRequests(List.of(first, second))).thenReturn(Map.of());
-        Map<Long, Long> views = Map.of(1L, 1L, 2L, 7L);
-        when(eventEnricher.getViews(List.of(first, second))).thenReturn(views);
+        Map<Long, Double> ratings = Map.of(1L, 1.0, 2L, 7.5);
+        when(eventEnricher.getRatings(List.of(first, second))).thenReturn(ratings);
+
+        eventService.getEvents(null, null, null, null, null, false, "RATING", 0, 10);
+
+        verify(eventEnricher).toShortDtos(List.of(second, first), Map.of(), ratings);
+    }
+
+    @Test
+    void sortByViewsFromApiSpecificationShouldAlsoOrderByRating() {
+        Event first = event(1L, 0);
+        Event second = event(2L, 0);
+        when(eventRepository.findPublicEvents(eq(EventState.PUBLISHED), anyString(), anyBoolean(), anyList(),
+                anyBoolean(), anyBoolean(), anyBoolean(), any(), any(), any(Pageable.class)))
+                .thenReturn(List.of(first, second));
+        when(eventEnricher.getConfirmedRequests(List.of(first, second))).thenReturn(Map.of());
+        Map<Long, Double> ratings = Map.of(1L, 1.0, 2L, 7.5);
+        when(eventEnricher.getRatings(List.of(first, second))).thenReturn(ratings);
 
         eventService.getEvents(null, null, null, null, null, false, "VIEWS", 0, 10);
 
-        verify(eventEnricher).toShortDtos(List.of(second, first), Map.of(), views);
+        verify(eventEnricher).toShortDtos(List.of(second, first), Map.of(), ratings);
     }
 
     @Test

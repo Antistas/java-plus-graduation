@@ -118,6 +118,13 @@ public class EventRequestService {
     }
 
     /**
+     * Есть ли у пользователя подтверждённая заявка на участие в событии.
+     */
+    public boolean hasConfirmedRequest(long userId, long eventId) {
+        return requestRepository.existsByEventIdAndRequesterIdAndStatus(eventId, userId, RequestStatus.CONFIRMED);
+    }
+
+    /**
      * Лимит исчерпан: остальные ожидающие заявки события отклоняются.
      */
     private void rejectRemainingPending(Long eventId, Set<Long> processedIds) {
