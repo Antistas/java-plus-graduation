@@ -58,8 +58,20 @@ class SimilarityCalculatorTest {
     }
 
     @Test
-    void similarity_ofAAndB_matchesLesson() {
-        assertEquals(0.8 / 2.8, lastScores.get(key(A, B)), DELTA);
+    void similarity_ofAAndB_isRecalculatedOnlyByUserWithBothEvents() {
+        // Последнее обновление пары A-B сделал u2 при регистрации на B:
+        // S_min = 0.8, S_A = 2.0 (u1 и u2 по 1.0), S_B = 0.8
+        assertEquals(0.8 / (Math.sqrt(2.0) * Math.sqrt(0.8)), lastScores.get(key(A, B)), DELTA);
+    }
+
+    @Test
+    void update_returnsOnlyEventsOfSameUser() {
+        // u3 взаимодействовал с B и C, но не с D: пары (A, D) в результате нет, хотя у A и D есть общие пользователи
+        List<EventSimilarityAvro> result = calculator.update(action(3, A, ActionTypeAvro.VIEW));
+
+        assertEquals(2, result.size());
+        assertEquals(1, result.stream().filter(s -> s.getEventB() == B).count());
+        assertEquals(1, result.stream().filter(s -> s.getEventB() == C).count());
     }
 
     @Test

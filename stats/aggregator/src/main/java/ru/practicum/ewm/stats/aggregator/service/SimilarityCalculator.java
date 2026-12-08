@@ -35,8 +35,8 @@ public class SimilarityCalculator {
 
     /**
      * Учитывает действие пользователя и возвращает новые значения сходства
-     * мероприятия, с которым совершено действие, со всеми остальными мероприятиями,
-     * у которых есть общие пользователи.
+     * мероприятия, с которым совершено действие, с остальными мероприятиями,
+     * с которыми взаимодействовал тот же пользователь.
      *
      * <p>Если вес пользователя для мероприятия не вырос, пересчитывать нечего и результат пуст.
      */
@@ -77,18 +77,22 @@ public class SimilarityCalculator {
     }
 
     /**
-     * Сумма весов мероприятия изменилась, поэтому сходство нужно пересчитать
-     * для каждой пары, у которой есть общие пользователи: при нулевой сумме
-     * минимальных весов сходство равно нулю и не меняется.
+     * Сумма весов мероприятия изменилась, поэтому сходство пересчитывается для каждого
+     * другого мероприятия, с которым взаимодействовал тот же пользователь и у которого
+     * сумма минимальных весов с этим мероприятием положительна.
      */
     private List<EventSimilarityAvro> calculateSimilarities(UserActionAvro action) {
         long eventId = action.getEventId();
+        long userId = action.getUserId();
         double eventSum = eventSums.get(eventId);
         List<EventSimilarityAvro> result = new ArrayList<>();
         for (Map.Entry<Long, Double> entry : eventSums.entrySet()) {
             long otherEventId = entry.getKey();
+            if (otherEventId == eventId || !weights.get(otherEventId).containsKey(userId)) {
+                continue;
+            }
             double minWeightsSum = getMinWeightsSum(eventId, otherEventId);
-            if (otherEventId == eventId || minWeightsSum <= 0) {
+            if (minWeightsSum <= 0) {
                 continue;
             }
             double score = minWeightsSum / (Math.sqrt(eventSum) * Math.sqrt(entry.getValue()));
