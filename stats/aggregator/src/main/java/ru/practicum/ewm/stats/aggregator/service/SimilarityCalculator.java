@@ -1,8 +1,8 @@
 package ru.practicum.ewm.stats.aggregator.service;
 
-import ru.practicum.ewm.stats.avro.ActionTypeAvro;
 import ru.practicum.ewm.stats.avro.EventSimilarityAvro;
 import ru.practicum.ewm.stats.avro.UserActionAvro;
+import ru.practicum.ewm.stats.weights.ActionWeights;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,10 +24,6 @@ import java.util.Map;
  * делаются из одного потока обработки сообщений.
  */
 public class SimilarityCalculator {
-    private static final double VIEW_WEIGHT = 0.4;
-    private static final double REGISTER_WEIGHT = 0.8;
-    private static final double LIKE_WEIGHT = 1.0;
-
     /** Вес пользователя для мероприятия: мероприятие → (пользователь → максимальный вес). */
     private final Map<Long, Map<Long, Double>> weights = new HashMap<>();
 
@@ -47,7 +43,7 @@ public class SimilarityCalculator {
     public List<EventSimilarityAvro> update(UserActionAvro action) {
         long eventId = action.getEventId();
         long userId = action.getUserId();
-        double newWeight = weightOf(action.getActionType());
+        double newWeight = ActionWeights.of(action.getActionType());
 
         Map<Long, Double> eventWeights = weights.computeIfAbsent(eventId, key -> new HashMap<>());
         double oldWeight = eventWeights.getOrDefault(userId, 0.0);
@@ -116,13 +112,5 @@ public class SimilarityCalculator {
         long first = Math.min(eventA, eventB);
         long second = Math.max(eventA, eventB);
         minWeightsSums.computeIfAbsent(first, key -> new HashMap<>()).put(second, sum);
-    }
-
-    private static double weightOf(ActionTypeAvro actionType) {
-        return switch (actionType) {
-            case VIEW -> VIEW_WEIGHT;
-            case REGISTER -> REGISTER_WEIGHT;
-            case LIKE -> LIKE_WEIGHT;
-        };
     }
 }
