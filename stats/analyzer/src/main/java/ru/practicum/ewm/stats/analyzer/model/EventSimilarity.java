@@ -1,5 +1,6 @@
 package ru.practicum.ewm.stats.analyzer.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
@@ -20,10 +21,13 @@ import java.time.Instant;
 @Setter
 @NoArgsConstructor
 public class EventSimilarity {
+    // Имена колонок заданы явно: стратегия именования Spring превращает eventA в eventa, а не в event_a
     @Id
+    @Column(name = "event_a")
     private Long eventA;
 
     @Id
+    @Column(name = "event_b")
     private Long eventB;
 
     private double score;
