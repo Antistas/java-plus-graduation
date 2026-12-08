@@ -24,21 +24,16 @@ flowchart LR
     gateway --> user[user-service]
     gateway --> event[event-service]
     gateway --> request[request-service]
-    gateway --> rating[rating-service]
 
     event -. Feign .-> user
     event -. Feign .-> request
-    event -. Feign .-> rating
     event -. StatsClient .-> stats[stats-server]
     request -. Feign .-> user
     request -. Feign .-> event
-    rating -. Feign .-> user
-    rating -. Feign .-> event
 
     user --> db[(ewm-db: ewm_users)]
     event --> db2[(ewm-db: ewm_events)]
     request --> db3[(ewm-db: ewm_requests)]
-    rating --> db4[(ewm-db: ewm_ratings)]
     stats --> sdb[(stats-db)]
 ```
 
@@ -53,7 +48,6 @@ flowchart LR
 | `core/user-service` |  `ewm_users` | администрирование пользователей |
 | `core/event-service` | `ewm_events` | события, категории, подборки |
 | `core/request-service` |  `ewm_requests` | заявки на участие |
-| `core/rating-service` | `ewm_ratings` | доп. функциональность: лайки и дизлайки |
 | `core/interaction-api` |  | общий контракт: Feign-клиенты, внутренние DTO, исключения, обработчик ошибок |
 | `stats/stats-server` | `stats-db` | сервис статистики просмотров |
 | `stats/stats-client`, `stats/stats-dto` |  | клиент и DTO статистики |
@@ -89,7 +83,6 @@ https://dbdiagram.io/d/ewm-6a6c6ff6c3a90dd98df8527e
 | user-service | `GET /internal/users?ids=1&ids=2` | список id | `List<UserShortDto>` (несуществующие id пропускаются) |
 | event-service | `GET /internal/events/{eventId}` | — | `EventInternalDto {id, initiatorId, state, participantLimit, requestModeration}`; 404, если события нет |
 | request-service | `POST /internal/requests/confirmed-counts` | JSON-массив id событий | `{eventId: число подтверждённых заявок}` |
-| rating-service | `POST /internal/ratings/sums` | JSON-массив id событий | `{eventId: рейтинг (лайки − дизлайки)}` |
 
 ### Отказоустойчивость
 
@@ -99,7 +92,6 @@ https://dbdiagram.io/d/ewm-6a6c6ff6c3a90dd98df8527e
 | Недоступен | Поведение |
 |---|---|
 | request-service | `confirmedRequests = 0` в событиях |
-| rating-service | `rating = 0` в событиях |
 | user-service | инициатор события возвращается только с `id`; операции, где нужно убедиться в существовании пользователя (создание события, заявки, оценки), отвечают `503` |
 | stats-server | `views = 0` |
 | event-service | заявки и оценки отвечают `503` — без данных о событии их нельзя проверить |

@@ -17,7 +17,6 @@ class FallbackFactoriesTest {
     @Test
     void nonCriticalCallsShouldReturnEmptyDataWhenServiceUnavailable() {
         assertTrue(new RequestClientFallbackFactory().create(unavailable).getConfirmedCounts(List.of(1L)).isEmpty());
-        assertTrue(new RatingClientFallbackFactory().create(unavailable).getRatings(List.of(1L)).isEmpty());
         assertTrue(new UserClientFallbackFactory().create(unavailable).getUsers(List.of(1L)).isEmpty());
     }
 

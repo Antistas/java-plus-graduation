@@ -3,5 +3,4 @@
 CREATE DATABASE ewm_users OWNER ewm;
 CREATE DATABASE ewm_events OWNER ewm;
 CREATE DATABASE ewm_requests OWNER ewm;
-CREATE DATABASE ewm_ratings OWNER ewm;
 CREATE DATABASE ewm_analyzer OWNER ewm;

@@ -1,4 +1,4 @@
-# Общие настройки сервисов группы core (user, event, request, rating).
+# Общие настройки сервисов группы core (user, event, request).
 # Настройки конкретного сервиса лежат в config/core/<имя-сервиса>/application.yaml;
 # ключи в этих файлах не пересекаются с общими.
 # Config Server отдаёт application.yaml из любой search-location всем приложениям,
