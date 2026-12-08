@@ -34,6 +34,21 @@ spring:
             connect-timeout: 2000
             read-timeout: 5000
 
+grpc:
+  client:
+    # Имена соответствуют @GrpcClient в stats-client. Адреса экземпляров клиент берёт из Eureka:
+    # порт gRPC сервис публикует в метаданных (gRPC_port)
+    collector:
+      address: 'discovery:///collector'
+      enableKeepAlive: true
+      keepAliveWithoutCalls: true
+      negotiationType: plaintext
+    analyzer:
+      address: 'discovery:///analyzer'
+      enableKeepAlive: true
+      keepAliveWithoutCalls: true
+      negotiationType: plaintext
+
 resilience4j:
   circuitbreaker:
     configs:
